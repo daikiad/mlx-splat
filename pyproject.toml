@@ -1,0 +1,106 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mlx-splat"
+version = "0.1.0"
+description = "Experimental 3D Gaussian Splatting renderer using MLX + Metal on Apple Silicon"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{name = "daikiad"}]
+requires-python = ">=3.10"
+keywords = ["gaussian-splatting", "3dgs", "mlx", "metal", "apple-silicon", "rendering"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Multimedia :: Graphics :: 3D Rendering",
+]
+dependencies = [
+    "mlx>=0.15.0",
+    "numpy>=1.24.0",
+    "tqdm>=4.65.0",
+    "pillow>=10.0.0",
+    "plyfile>=1.0.0",
+    "dearpygui>=2.1.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4.1",
+    "ruff>=0.8.0",
+    "mypy>=1.0.0",
+]
+
+[project.scripts]
+splat-render = "mlx_splat.cli.render:main"
+splat-viewer = "mlx_splat.cli.viewer:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "ICN", "PIE", "T20", "SIM", "ARG", "ERA", "PGH", "RUF"]
+# Core ignores - mathematically-oriented codebase with verbose CLIs:
+ignore = [
+    "E501",    # Line too long - handled by formatter
+    "N806",    # Non-lowercase variable - mathematical conventions (R, T, J_00, Sigma, etc.)
+    "N803",    # Argument name - camera parameters (fx, fy) and math variables (R, T)
+    "N802",    # Function name - math conventions (w2c_R, extract_yaw_pitch_roll_from_R)
+    "T201",    # print() - legitimate for CLI tools and verbose/debug output
+    "ERA001",  # Commented-out code - mathematical formulas and notation, not dead code
+]
+
+[tool.ruff.lint.per-file-ignores]
+# DearPyGUI event handlers require 'sender' parameter even when unused
+"src/mlx_splat/viewer/app.py" = ["ARG002"]
+# Naive rasterizer accepts **kwargs for API compatibility with optimized version
+"src/mlx_splat/rasterization.py" = ["ARG001"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "regression: marks tests as regression tests",
+    "unit: marks tests as unit tests",
+    "integration: marks tests as integration tests",
+    "default_algorithms: tests using default algorithm subset for fast development",
+    "full_algorithms: tests using all algorithms for comprehensive testing",
+    "reference_only: tests using only reference algorithms",
+    "metal_only: tests using only metal-based algorithms",
+]
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+    "--disable-warnings",
+    "--color=yes",
+    "-m", "not slow",  # Exclude long-running tests by default
+]
+minversion = "6.0"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+    "ignore::UserWarning",
+]
