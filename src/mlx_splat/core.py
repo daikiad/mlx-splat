@@ -57,11 +57,6 @@ class Camera:
         """World-to-camera translation vector."""
         return -mx.transpose(self.R_c2w) @ self.t_c2w
 
-    @property
-    def intrinsics(self) -> mx.array:
-        """Get intrinsic parameters as MLX array."""
-        return mx.array([self.fx, self.fy, self.cx, self.cy])
-
 
 @dataclass
 class GaussianSet:
@@ -89,16 +84,6 @@ class GaussianSet:
     def __len__(self) -> int:
         return int(self.positions.shape[0])
 
-    @property
-    def scales(self) -> mx.array:
-        """Compute actual scales from log-space scales."""
-        return mx.exp(self.log_scales)
-
-    @property
-    def opacity_sigmoid(self) -> mx.array:
-        """Compute opacity from logits using sigmoid."""
-        return mx.sigmoid(self.opacity)
-
 
 @dataclass
 class ProjectedGaussians:
@@ -122,27 +107,3 @@ class TileBins:
     starts: mx.array  # (num_tiles,) Start indices
     ends: mx.array  # (num_tiles,) End indices
 
-
-def numpy_to_camera(camera_np) -> Camera:
-    """Convert NumPy-based camera to MLX camera."""
-    return Camera(
-        width=camera_np.width,
-        height=camera_np.height,
-        fx=camera_np.fx,
-        fy=camera_np.fy,
-        cx=camera_np.cx,
-        cy=camera_np.cy,
-        R_c2w=mx.array(camera_np.R_c2w),
-        t_c2w=mx.array(camera_np.t_c2w),
-    )
-
-
-def numpy_to_gaussians(gaussians_np) -> GaussianSet:
-    """Convert NumPy-based Gaussians to MLX Gaussians."""
-    return GaussianSet(
-        positions=mx.array(gaussians_np.positions),
-        log_scales=mx.array(gaussians_np.log_scales),
-        quats=mx.array(gaussians_np.quats),
-        opacity=mx.array(gaussians_np.opacity),
-        sh=mx.array(gaussians_np.sh),
-    )
