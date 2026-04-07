@@ -28,6 +28,7 @@ class ProjectionAlgorithm(Protocol):
         camera: Camera,
         clip_thresh: float,
         sh_degree: int | None,
+        far_cutoff: float = 300000.0,
     ) -> ProjectedGaussians: ...
 
 
@@ -42,6 +43,7 @@ def project_gaussians(
     clip_thresh: float = 0.01,
     algorithm: str = "fast",
     sh_degree: int | None = None,
+    far_cutoff: float = 300000.0,
 ) -> ProjectedGaussians:
     """Unified projection interface.
 
@@ -59,7 +61,7 @@ def project_gaussians(
     if algorithm not in PROJECTION_ALGORITHMS:
         available = list(PROJECTION_ALGORITHMS.keys())
         raise ValueError(f"Unknown projection algorithm: {algorithm}. Available: {available}")
-    return PROJECTION_ALGORITHMS[algorithm](gaussians, camera, clip_thresh, sh_degree)
+    return PROJECTION_ALGORITHMS[algorithm](gaussians, camera, clip_thresh, sh_degree, far_cutoff)
 
 
 # =============================================================================
@@ -68,7 +70,7 @@ def project_gaussians(
 
 
 def _project_standard(
-    gaussians: GaussianSet, camera: Camera, clip_thresh: float = 0.01, sh_degree: int | None = None
+    gaussians: GaussianSet, camera: Camera, clip_thresh: float = 0.01, sh_degree: int | None = None, far_cutoff: float = 300000.0
 ) -> ProjectedGaussians:
     """Standard projection implementation - uses separated helper functions.
 
@@ -77,7 +79,7 @@ def _project_standard(
     """
     # 1. Transform to camera space and project
     positions_cam, xys, valid_mask = _transform_to_camera_and_project(
-        gaussians, camera, clip_thresh
+        gaussians, camera, clip_thresh, far_cutoff
     )
     depths = positions_cam[:, 2]
 
@@ -111,7 +113,7 @@ def _project_standard(
 
 
 def _project_fast(
-    gaussians: GaussianSet, camera: Camera, clip_thresh: float = 0.01, sh_degree: int | None = None
+    gaussians: GaussianSet, camera: Camera, clip_thresh: float = 0.01, sh_degree: int | None = None, far_cutoff: float = 300000.0
 ) -> ProjectedGaussians:
     """Fast projection implementation - direct component-wise calculation.
 
@@ -120,7 +122,7 @@ def _project_fast(
     """
     # 1. Transform to camera space and project
     positions_cam, xys, valid_mask = _transform_to_camera_and_project(
-        gaussians, camera, clip_thresh
+        gaussians, camera, clip_thresh, far_cutoff
     )
     depths = positions_cam[:, 2]
 
@@ -328,7 +330,7 @@ def compute_sh_color(sh_coeffs: mx.array, positions_cam: mx.array, sh_degree: in
 
 
 def _transform_to_camera_and_project(
-    gaussians: GaussianSet, camera: Camera, clip_thresh: float = 0.01
+    gaussians: GaussianSet, camera: Camera, clip_thresh: float = 0.01, far_cutoff: float = 300000.0
 ) -> tuple[mx.array, mx.array, mx.array]:
     """Transform to camera coordinates and apply perspective projection.
 
@@ -374,7 +376,6 @@ def _transform_to_camera_and_project(
     )
 
     # Far distance check
-    far_cutoff = 300000.0
     too_far = mx.abs(depths) > far_cutoff
 
     # Combined validity mask

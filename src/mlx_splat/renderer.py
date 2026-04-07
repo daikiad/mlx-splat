@@ -19,6 +19,7 @@ def cull_gaussians_frustum(
     camera: Camera,
     margin: float = 1.5,
     near_clip: float = 0.01,
+    far_cutoff: float = 300000.0,
 ) -> tuple[GaussianSet, mx.array]:
     """Frustum culling: pre-filter Gaussians outside camera view.
 
@@ -68,8 +69,7 @@ def cull_gaussians_frustum(
     in_fov_y = mx.abs(y) < y_limit
 
     # Far-distance culling (filter extremely far objects)
-    far_clip = 300000.0
-    not_too_far = z < far_clip
+    not_too_far = z < far_cutoff
 
     # Combined mask
     keep_mask = in_front & in_fov_x & in_fov_y & not_too_far
@@ -161,10 +161,15 @@ def render_gaussians(
             t_c2w=camera.t_c2w,
         )
 
+    # Extract kwargs
+    clip_thresh = kwargs.get("clip_thresh", 0.01)
+    sh_degree = kwargs.get("sh_degree")
+    far_cutoff = kwargs.get("far_cutoff", 300000.0)
+
     # 0. Frustum culling (optional)
     t_cull_start = time.perf_counter()
     if use_culling:
-        gaussians, _keep_mask = cull_gaussians_frustum(gaussians, camera)
+        gaussians, _keep_mask = cull_gaussians_frustum(gaussians, camera, far_cutoff=far_cutoff)
         n_culled = len(gaussians)
     else:
         n_culled = n_total
@@ -172,14 +177,13 @@ def render_gaussians(
 
     # 1. Projection
     t0 = time.perf_counter()
-    clip_thresh = kwargs.get("clip_thresh", 0.01)
-    sh_degree = kwargs.get("sh_degree")
     projected = project_gaussians(
         gaussians,
         camera,
         clip_thresh=clip_thresh,
         algorithm=projection_algorithm,
         sh_degree=sh_degree,
+        far_cutoff=far_cutoff,
     )
     # Evaluate projection results (for accurate timing)
     mx.eval(
