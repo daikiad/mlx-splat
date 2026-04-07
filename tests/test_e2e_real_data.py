@@ -15,12 +15,19 @@ from mlx_splat import Camera, load_ply, render_gaussians
 # Define test data paths
 DATA_DIR = Path(__file__).parent.parent / "data"
 
+# Test data files are not included in the repository.
+# Skip all tests in this module if data is absent.
+_DATA_AVAILABLE = (DATA_DIR / "splat.ply").is_file() and (DATA_DIR / "cameras.json").is_file()
+pytestmark = pytest.mark.skipif(
+    not _DATA_AVAILABLE, reason="Test data files (data/splat.ply, data/cameras.json) not available"
+)
+
 # Real file test cases
 # (ply_path, cameras_json_path, camera_ids)
 REAL_DATA_CASES = [
     pytest.param(
-        "data/splat.ply",
-        "data/cameras.json",
+        DATA_DIR / "splat.ply",
+        DATA_DIR / "cameras.json",
         [0, 4, 10],
         id="splat-multiple-cameras",
     ),
@@ -76,25 +83,16 @@ class TestRealDataAlgorithmConsistency:
         self, ply_path, cameras_json, camera_ids, render_size
     ):
         """Verify naive and batch produce similar results with real data
-        
+
         Note: batch algorithm uses Top-K selection, so per-tile
         Gaussian count exceeding K doesn't match exactly. Using large K
         can minimize differences.
         """
-        root = Path(__file__).parent.parent
-        ply_full = root / ply_path
-        cameras_full = root / cameras_json
-
-        if not ply_full.exists():
-            pytest.skip(f"Test data not found: {ply_full}")
-        if not cameras_full.exists():
-            pytest.skip(f"Camera file not found: {cameras_full}")
-
-        gaussians = load_ply(str(ply_full))
+        gaussians = load_ply(str(ply_path))
         width, height = render_size
 
         for camera_id in camera_ids:
-            camera = load_camera_from_json(cameras_full, camera_id, width, height)
+            camera = load_camera_from_json(cameras_json, camera_id, width, height)
 
             naive_image = render_gaussians(
                 gaussians, camera, raster_algorithm="naive"
@@ -119,24 +117,15 @@ class TestRealDataAlgorithmConsistency:
         self, ply_path, cameras_json, camera_ids, render_size
     ):
         """Verify naive and metal produce similar results with real data
-        
+
         Note: metal algorithm has slight errors due to GPU optimization.
         Evaluate by mean error.
         """
-        root = Path(__file__).parent.parent
-        ply_full = root / ply_path
-        cameras_full = root / cameras_json
-
-        if not ply_full.exists():
-            pytest.skip(f"Test data not found: {ply_full}")
-        if not cameras_full.exists():
-            pytest.skip(f"Camera file not found: {cameras_full}")
-
-        gaussians = load_ply(str(ply_full))
+        gaussians = load_ply(str(ply_path))
         width, height = render_size
 
         for camera_id in camera_ids:
-            camera = load_camera_from_json(cameras_full, camera_id, width, height)
+            camera = load_camera_from_json(cameras_json, camera_id, width, height)
 
             naive_image = render_gaussians(
                 gaussians, camera, raster_algorithm="naive"
@@ -159,22 +148,13 @@ class TestRealDataAlgorithmConsistency:
         self, ply_path, cameras_json, camera_ids, render_size
     ):
         """Verify all algorithms produce valid images"""
-        root = Path(__file__).parent.parent
-        ply_full = root / ply_path
-        cameras_full = root / cameras_json
-
-        if not ply_full.exists():
-            pytest.skip(f"Test data not found: {ply_full}")
-        if not cameras_full.exists():
-            pytest.skip(f"Camera file not found: {cameras_full}")
-
-        gaussians = load_ply(str(ply_full))
+        gaussians = load_ply(str(ply_path))
         width, height = render_size
 
         algorithms = ["naive", "batch", "metal"]
 
         for camera_id in camera_ids:
-            camera = load_camera_from_json(cameras_full, camera_id, width, height)
+            camera = load_camera_from_json(cameras_json, camera_id, width, height)
 
             for algo in algorithms:
                 image = render_gaussians(gaussians, camera, raster_algorithm=algo)
@@ -207,9 +187,6 @@ class TestSpecificCameraRegression:
         """Compare all algorithms on camera_id=0 (reported issue)"""
         ply_path = DATA_DIR / "splat.ply"
         cameras_path = DATA_DIR / "cameras.json"
-
-        if not ply_path.exists() or not cameras_path.exists():
-            pytest.skip("Test data not found")
 
         gaussians = load_ply(str(ply_path))
         camera = load_camera_from_json(cameras_path, camera_id=0, width=320, height=240)

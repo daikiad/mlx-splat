@@ -1,1 +1,1 @@
-"""GScratch command-line scripts"""
+"""mlx-splat command-line scripts."""

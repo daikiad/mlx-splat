@@ -1,2 +1,22 @@
 .DS_Store
 __pycache__/
+
+# Build artifacts
+*.egg-info/
+
+# Data directories (large binary data)
+data/
+
+# Large binary file types
+*.ply
+*.las
+
+# Debug / temporary files
+splat_codebase_debug_review.txt
+DEBUG_MAP.md
+
+# Virtual environments
+.venv/
+
+# Rust build output
+las_to_splat/target/
