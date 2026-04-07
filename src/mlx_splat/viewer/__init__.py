@@ -16,6 +16,7 @@ from mlx_splat.viewer.camera import (
     pan_lookat_point,
     pan_target,
     rotation_yaw_pitch_roll,
+    scale_camera_resolution,
     simple_zoom,
 )
 
@@ -35,5 +36,6 @@ __all__ = [
     "pan_target",
     "render_frame",
     "rotation_yaw_pitch_roll",
+    "scale_camera_resolution",
     "simple_zoom",
 ]

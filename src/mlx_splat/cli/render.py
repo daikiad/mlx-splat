@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 
 import mlx_splat
+from mlx_splat.viewer.camera import scale_camera_resolution
 
 
 def create_synthetic_scene():
@@ -55,50 +56,6 @@ def save_image(image, output_path):
     image_np = np.clip(image_np, 0.0, 1.0)
     img8 = (image_np * 255.0 + 0.5).astype(np.uint8)
     Image.fromarray(img8).save(output_path)
-
-
-def _override_camera_resolution(
-    camera: mlx_splat.Camera, width: int | None = None, height: int | None = None
-):
-    """
-    Override camera resolution and scale intrinsic parameters appropriately.
-
-    Correct behavior:
-    - Narrower width → narrower view (crop effect)
-    - Wider width → wider view (see more)
-    """
-    # Original resolution
-    orig_width, orig_height = camera.width, camera.height
-
-    # New resolution (use original if not specified)
-    new_width = width if width is not None else orig_width
-    new_height = height if height is not None else orig_height
-
-    # Scale factors
-    scale_x = new_width / orig_width
-    scale_y = new_height / orig_height
-
-    # Use smaller scale if aspect ratio changes (Crop method)
-    # This prevents distortion and crops part of the image
-    uniform_scale = min(scale_x, scale_y)
-
-    # Adjust intrinsic parameters with uniform scale
-    new_fx = camera.fx * uniform_scale
-    new_fy = camera.fy * uniform_scale
-    new_cx = new_width / 2.0  # Place principal point at center
-    new_cy = new_height / 2.0
-
-    # Create new camera
-    return mlx_splat.Camera(
-        width=new_width,
-        height=new_height,
-        fx=new_fx,
-        fy=new_fy,
-        cx=new_cx,
-        cy=new_cy,
-        R_c2w=camera.R_c2w,
-        t_c2w=camera.t_c2w,
-    )
 
 
 def main():
@@ -171,7 +128,7 @@ def main():
 
         # Override width/height
         if args.width is not None or args.height is not None:
-            camera = _override_camera_resolution(camera, args.width, args.height)
+            camera = scale_camera_resolution(camera, args.width, args.height)
         t1 = time.perf_counter()
         # Prepare far_cutoff parameter
         render_kwargs = {
@@ -211,7 +168,7 @@ def main():
         for i, camera in enumerate(cameras):
             # Override width/height
             if args.width is not None or args.height is not None:
-                camera = _override_camera_resolution(camera, args.width, args.height)
+                camera = scale_camera_resolution(camera, args.width, args.height)
             t1 = time.perf_counter()
             # Prepare far_cutoff parameter
             render_kwargs = {

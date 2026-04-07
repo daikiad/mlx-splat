@@ -190,6 +190,41 @@ def override_camera_intrinsics(
     return new_fx, new_fy, new_cx, new_cy
 
 
+def scale_camera_resolution(
+    camera: mlx_splat.Camera,
+    width: int | None = None,
+    height: int | None = None,
+) -> mlx_splat.Camera:
+    """Scale camera resolution, adjusting intrinsics proportionally.
+
+    Uses crop-mode scaling: applies uniform scale factor (min of x/y ratios)
+    and recenters the principal point at the new image center.
+
+    Args:
+        camera: Original camera
+        width: Target width (None = keep original)
+        height: Target height (None = keep original)
+
+    Returns:
+        New Camera with scaled intrinsics and updated resolution.
+    """
+    new_width = width if width is not None else camera.width
+    new_height = height if height is not None else camera.height
+    new_fx, new_fy, new_cx, new_cy = override_camera_intrinsics(
+        camera.width, camera.height, camera.fx, camera.fy, new_width, new_height,
+    )
+    return mlx_splat.Camera(
+        width=new_width,
+        height=new_height,
+        fx=new_fx,
+        fy=new_fy,
+        cx=new_cx,
+        cy=new_cy,
+        R_c2w=camera.R_c2w,
+        t_c2w=camera.t_c2w,
+    )
+
+
 def compute_point_cloud_centroid(positions):
     """Compute bounding box center and diagonal of point cloud.
 
